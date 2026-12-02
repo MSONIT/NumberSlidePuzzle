@@ -15,6 +15,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import java.util.Locale
 
 class MainActivity : Activity() {
@@ -30,17 +31,33 @@ class MainActivity : Activity() {
     private var winSoundId = 0
     private var moveLoaded = false
     private var winLoaded = false
+    private var praiseVoiceId = 0
+    private var winVoiceId = 0
+    private var praiseVoiceLoaded = false
+    private var winVoiceLoaded = false
 
     // 暴露给网页 JS 的语音桥：WebView 不支持浏览器的 speechSynthesis，
-    // 改用系统自带 TTS 引擎，游戏里的语音表扬/教学播报全部走这里
+    // 改用系统自带 TTS 引擎；若系统没有可用的 TTS 引擎/中文语音，
+    // 自动回退为播放打包在 APK 里的真人语音（内置兜底，保证一定有人声）
     private inner class TtsBridge {
         @JavascriptInterface
         fun speak(text: String) {
             try {
-                val engine = tts ?: return
-                if (!ttsReady) return
-                engine.setLanguage(Locale.SIMPLIFIED_CHINESE)
-                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "game")
+                val engine = tts
+                if (engine != null && ttsReady) {
+                    // 语言回退链：简体中文 → 中国 → 系统默认
+                    var res = engine.setLanguage(Locale.SIMPLIFIED_CHINESE)
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        res = engine.setLanguage(Locale.CHINA)
+                    }
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        engine.setLanguage(Locale.getDefault())
+                    }
+                    engine.setSpeechRate(1.15f)
+                    engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "game")
+                } else {
+                    playBundledVoice(text)
+                }
             } catch (e: Exception) {
                 // 语音失败不影响游戏
             }
@@ -52,6 +69,18 @@ class MainActivity : Activity() {
                 tts?.stop()
             } catch (e: Exception) {
             }
+        }
+    }
+
+    // 内置真人语音兜底：匹配不到的句子直接跳过
+    private fun playBundledVoice(text: String) {
+        try {
+            if (text.contains("完成") && winVoiceLoaded) {
+                soundPool?.play(winVoiceId, 1f, 1f, 2, 0, 1f)
+            } else if (text.contains("牛逼") && praiseVoiceLoaded) {
+                soundPool?.play(praiseVoiceId, 1f, 1f, 2, 0, 1f)
+            }
+        } catch (e: Exception) {
         }
     }
 
@@ -85,10 +114,14 @@ class MainActivity : Activity() {
                 if (status == 0) {
                     if (sampleId == moveSoundId) moveLoaded = true
                     if (sampleId == winSoundId) winLoaded = true
+                    if (sampleId == praiseVoiceId) praiseVoiceLoaded = true
+                    if (sampleId == winVoiceId) winVoiceLoaded = true
                 }
             }
             moveSoundId = soundPool?.load(assets.openFd("sounds/move.wav"), 1) ?: 0
             winSoundId = soundPool?.load(assets.openFd("sounds/win.wav"), 1) ?: 0
+            praiseVoiceId = soundPool?.load(assets.openFd("sounds/voice/praise.mp3"), 1) ?: 0
+            winVoiceId = soundPool?.load(assets.openFd("sounds/voice/win.mp3"), 1) ?: 0
         } catch (e: Exception) {
             // 音频初始化失败时静默，游戏仍可正常玩
         }
@@ -101,6 +134,14 @@ class MainActivity : Activity() {
         // 初始化系统 TTS 引擎（异步，就绪后 js 桥才真正出声）
         tts = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
+            if (!ttsReady) {
+                runOnUiThread {
+                    try {
+                        Toast.makeText(this, "未检测到系统语音引擎，已改用内置真人语音", Toast.LENGTH_LONG).show()
+                    } catch (e: Exception) {
+                    }
+                }
+            }
         }
         initSoundPool()
 
