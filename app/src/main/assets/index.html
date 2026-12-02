@@ -592,8 +592,14 @@
     speak('太牛逼了！', 1.15);
   }
 
-  let audioCtx = null;
+  // 移动音效：安卓优先走原生 SoundPool 桥（不受 WebView 音频限制），否则 Web Audio
   function playMoveSound() {
+    try {
+      if (window.AndroidSound && window.AndroidSound.beep) {
+        window.AndroidSound.beep();
+        return;
+      }
+    } catch (e) {}
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -612,8 +618,14 @@
     } catch (e) {}
   }
 
-  // 胜利音效：上行琶音（哆咪嗦哆），无需任何音频文件
+  // 胜利音效：上行琶音（哆咪嗦哆）；安卓走原生桥，浏览器用 Web Audio 合成
   function playWinSound() {
+    try {
+      if (window.AndroidSound && window.AndroidSound.win) {
+        window.AndroidSound.win();
+        return;
+      }
+    } catch (e) {}
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -637,6 +649,7 @@
 
   // 音频解锁：部分 WebView/浏览器会把 AudioContext 挂起，
   // 第一次触碰屏幕时主动创建并恢复，保证后续音效正常
+  let audioCtx = null;
   function unlockAudio() {
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();

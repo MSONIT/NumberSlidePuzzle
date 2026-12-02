@@ -3,6 +3,8 @@ package com.example.huarongdao
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.SoundPool
 import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -20,6 +22,14 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+
+    // 原生音频引擎：完全不依赖 WebView 的 Web Audio，
+    // 即使 WebView 音频通道被系统挂起/屏蔽，音效也照常出声
+    private var soundPool: SoundPool? = null
+    private var moveSoundId = 0
+    private var winSoundId = 0
+    private var moveLoaded = false
+    private var winLoaded = false
 
     // 暴露给网页 JS 的语音桥：WebView 不支持浏览器的 speechSynthesis，
     // 改用系统自带 TTS 引擎，游戏里的语音表扬/教学播报全部走这里
@@ -45,6 +55,45 @@ class MainActivity : Activity() {
         }
     }
 
+    // 暴露给网页 JS 的音效桥：原生 SoundPool 播放打包在 assets 里的 wav
+    private inner class SoundBridge {
+        @JavascriptInterface
+        fun beep() {
+            try {
+                if (moveLoaded) soundPool?.play(moveSoundId, 1f, 1f, 1, 0, 1f)
+            } catch (e: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun win() {
+            try {
+                if (winLoaded) soundPool?.play(winSoundId, 1f, 1f, 1, 0, 1f)
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun initSoundPool() {
+        try {
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            soundPool = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(attrs).build()
+            soundPool?.setOnLoadCompleteListener { _, sampleId, status ->
+                if (status == 0) {
+                    if (sampleId == moveSoundId) moveLoaded = true
+                    if (sampleId == winSoundId) winLoaded = true
+                }
+            }
+            moveSoundId = soundPool?.load(assets.openFd("sounds/move.wav"), 1) ?: 0
+            winSoundId = soundPool?.load(assets.openFd("sounds/win.wav"), 1) ?: 0
+        } catch (e: Exception) {
+            // 音频初始化失败时静默，游戏仍可正常玩
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,6 +102,7 @@ class MainActivity : Activity() {
         tts = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
         }
+        initSoundPool()
 
         webView = WebView(this)
         webView.setBackgroundColor(Color.parseColor("#E2E8EC"))
@@ -60,6 +110,7 @@ class MainActivity : Activity() {
         // WebChromeClient：部分机型上媒体播放（含 Web Audio）需要它才正常出声
         webView.webChromeClient = WebChromeClient()
         webView.addJavascriptInterface(TtsBridge(), "AndroidTTS")
+        webView.addJavascriptInterface(SoundBridge(), "AndroidSound")
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -98,6 +149,7 @@ class MainActivity : Activity() {
         try {
             tts?.stop()
             tts?.shutdown()
+            soundPool?.release()
         } catch (e: Exception) {
         }
         super.onDestroy()
