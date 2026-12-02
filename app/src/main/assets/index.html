@@ -565,6 +565,14 @@
   }
 
   function speak(text, rate = 1.08) {
+    // 安卓 WebView：走系统 TTS 引擎（MainActivity 注入的 AndroidTTS 桥）
+    try {
+      if (window.AndroidTTS && window.AndroidTTS.speak) {
+        window.AndroidTTS.speak(String(text));
+        return;
+      }
+    } catch (e) {}
+    // 浏览器环境：走标准语音合成
     if (!synth) return;
     try {
       synth.cancel();
@@ -626,6 +634,17 @@
       });
     } catch (e) {}
   }
+
+  // 音频解锁：部分 WebView/浏览器会把 AudioContext 挂起，
+  // 第一次触碰屏幕时主动创建并恢复，保证后续音效正常
+  function unlockAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+  document.addEventListener('pointerdown', unlockAudio, { capture: true });
+  document.addEventListener('touchstart', unlockAudio, { capture: true, passive: true });
 
   let ROWS = 3, COLS = 3, TOTAL = 9;
   const EMPTY = 0;

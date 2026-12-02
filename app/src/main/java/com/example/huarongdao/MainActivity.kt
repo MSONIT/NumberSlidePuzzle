@@ -5,23 +5,61 @@ import android.app.Activity
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import android.view.View
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.util.Locale
 
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+
+    // 暴露给网页 JS 的语音桥：WebView 不支持浏览器的 speechSynthesis，
+    // 改用系统自带 TTS 引擎，游戏里的语音表扬/教学播报全部走这里
+    private inner class TtsBridge {
+        @JavascriptInterface
+        fun speak(text: String) {
+            try {
+                val engine = tts ?: return
+                if (!ttsReady) return
+                engine.setLanguage(Locale.SIMPLIFIED_CHINESE)
+                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "game")
+            } catch (e: Exception) {
+                // 语音失败不影响游戏
+            }
+        }
+
+        @JavascriptInterface
+        fun stop() {
+            try {
+                tts?.stop()
+            } catch (e: Exception) {
+            }
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // 初始化系统 TTS 引擎（异步，就绪后 js 桥才真正出声）
+        tts = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+        }
+
         webView = WebView(this)
         webView.setBackgroundColor(Color.parseColor("#E2E8EC"))
         webView.webViewClient = WebViewClient()
+        // WebChromeClient：部分机型上媒体播放（含 Web Audio）需要它才正常出声
+        webView.webChromeClient = WebChromeClient()
+        webView.addJavascriptInterface(TtsBridge(), "AndroidTTS")
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -54,6 +92,15 @@ class MainActivity : Activity() {
 
         webView.loadUrl("file:///android_asset/index.html")
         setContentView(webView)
+    }
+
+    override fun onDestroy() {
+        try {
+            tts?.stop()
+            tts?.shutdown()
+        } catch (e: Exception) {
+        }
+        super.onDestroy()
     }
 
     @Deprecated("Deprecated in Java")

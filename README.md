@@ -8,6 +8,12 @@
 
 应用图标：![应用图标](docs/icon-preview.png)
 
+## 🌐 在线试玩（无需安装）
+
+**👉 https://msonit.github.io/ShuZiHuaRongDao/**
+
+手机/电脑浏览器直接打开即可游玩（由 GitHub Pages 自动部署自 `docs/` 目录），功能与安卓版完全一致：三档难度、教学模式、胜利庆祝全都有。语音功能在手机浏览器上同样可用。
+
 ---
 
 ## 功能特性
