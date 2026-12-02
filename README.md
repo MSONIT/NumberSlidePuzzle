@@ -10,7 +10,7 @@
 
 ## 🌐 在线试玩（无需安装）
 
-**👉 https://msonit.github.io/ShuZiHuaRongDao/**
+**👉 https://msonit.github.io/NumberSlidePuzzle/**
 
 手机/电脑浏览器直接打开即可游玩（由 GitHub Pages 自动部署自 `docs/` 目录），功能与安卓版完全一致：三档难度、教学模式、胜利庆祝全都有。语音功能在手机浏览器上同样可用。
 
@@ -66,7 +66,7 @@
 
 ### 方式一：Android Studio（推荐新手）
 
-1. 克隆仓库：`git clone https://github.com/MSONIT/ShuZiHuaRongDao.git`
+1. 克隆仓库：`git clone https://github.com/MSONIT/NumberSlidePuzzle.git`
 2. Android Studio → Open 选择项目根目录，等待 Gradle 同步完成
 3. 菜单 Build → Build Bundle(s)/APK(s) → Build APK(s)
 4. APK 输出在 `app/build/outputs/apk/debug/app-debug.apk`
@@ -74,8 +74,8 @@
 ### 方式二：命令行
 
 ```bash
-git clone https://github.com/MSONIT/ShuZiHuaRongDao.git
-cd ShuZiHuaRongDao
+git clone https://github.com/MSONIT/NumberSlidePuzzle.git
+cd NumberSlidePuzzle
 echo "sdk.dir=/你的/Android/Sdk/路径" > local.properties
 ./gradlew assembleRelease        # Linux/macOS（Windows 用 gradlew.bat）
 ```
@@ -85,12 +85,12 @@ echo "sdk.dir=/你的/Android/Sdk/路径" > local.properties
 ## 项目结构详解
 
 ```
-ShuZiHuaRongDao/
+NumberSlidePuzzle/
 ├── README.md                  # 本说明文件
 ├── docs/                      # README 用的界面截图
 ├── .gitignore                 # 忽略构建产物、.gradle 缓存、local.properties
 ├── build.gradle               # 根构建脚本：声明 AGP 8.4.0 / Kotlin 1.9.24 插件
-├── settings.gradle            # Gradle 设置：项目名 ShuZiHuaRongDao、包含 app 模块
+├── settings.gradle            # Gradle 设置：项目名 NumberSlidePuzzle、包含 app 模块
 ├── gradle.properties          # Gradle 参数：JVM 内存、AndroidX 开关等
 ├── gradlew / gradlew.bat      # Gradle 包装器脚本（Linux/macOS 与 Windows 各一）
 ├── gradle/wrapper/            # 包装器本体：gradle-wrapper.jar + 版本配置（8.6）
