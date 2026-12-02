@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>数字华容道 · 手机滑动版</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    height: 100dvh;
+    height: -webkit-fill-available;
+    background: #e2e8ec;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    touch-action: none;
+    overflow: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .device {
+    background: #e5b88e;
+    padding: 14px 12px 16px;
+    border-radius: 22px;
+    box-shadow:
+      0 12px 28px rgba(0, 0, 0, 0.22),
+      inset 0 2px 5px rgba(255, 255, 255, 0.55),
+      inset 0 -6px 12px rgba(160, 100, 50, 0.28);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    width: 94vw;
+    max-width: 400px;
+    max-height: calc(100dvh - 16px);
+    max-height: calc(100% - 16px);
+    overflow: hidden;
+  }
+
+  .top-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  .logo-pill {
+    background: #d9a87f;
+    padding: 3px 11px;
+    border-radius: 18px;
+    box-shadow: inset 0 2px 4px rgba(100, 50, 20, 0.4), inset 0 -1px 2px white;
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+    font-size: 0.92rem;
+    color: #6b3a1f;
+    letter-spacing: 1px;
+    font-style: italic;
+  }
+
+  .title {
+    font-size: 1.28rem;
+    font-weight: 900;
+    color: #6b3a1f;
+    letter-spacing: 2px;
+  }
+
+  .board-tray {
+    background: #d8a57b;
+    padding: 8px;
+    border-radius: 12px;
+    box-shadow:
+      inset 0 6px 12px rgba(80, 40, 10, 0.38),
+      inset 0 2px 4px rgba(0, 0, 0, 0.28),
+      0 2px 0 rgba(255, 255, 255, 0.55);
+    position: relative;
+    margin-bottom: 12px;
+    flex-shrink: 1;
+    min-height: 0;
+  }
+
+  .board {
+    position: relative;
+    margin: 0 auto;
+  }
+
+  .tile {
+    position: absolute;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #ecc59d;
+    border-radius: 8px;
+    font-weight: 900;
+    color: #6a2c24;
+    cursor: pointer;
+    box-shadow:
+      0 4px 0 #b87e53,
+      0 5px 7px rgba(0,0,0,0.18),
+      inset 0 2px 3px rgba(255, 255, 255, 0.9),
+      inset 0 -2px 3px rgba(150, 80, 40, 0.28);
+    text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.55);
+    transition: transform 0.18s cubic-bezier(0.25, 0.8, 0.3, 1), box-shadow 0.1s;
+    will-change: transform;
+    touch-action: none;
+  }
+
+  .tile:active {
+    transform: scale(0.94) translate(var(--tx), var(--ty)) !important;
+    box-shadow: 0 2px 0 #b87e53, 0 3px 5px rgba(0,0,0,0.18), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+  }
+
+  .tile.empty {
+    background: transparent;
+    box-shadow:
+      inset 0 4px 9px rgba(80, 40, 10, 0.48),
+      inset 0 2px 4px rgba(0,0,0,0.35),
+      0 1px 0 rgba(255,255,255,0.35);
+    color: transparent;
+    pointer-events: none;
+  }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .difficulty-group {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    background: #d8a57b;
+    padding: 4px;
+    border-radius: 11px;
+    box-shadow: inset 0 2px 5px rgba(80, 40, 10, 0.38), inset 0 -1px 2px rgba(255,255,255,0.3);
+  }
+
+  .diff-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 7px 0;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: bold;
+    color: #774829;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .diff-btn.active {
+    background: #ecc59d;
+    color: #6a2c24;
+    box-shadow: 0 2px 0 #b87e53, inset 0 1px 2px white;
+  }
+
+  .bottom-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    flex: 1;
+    background: #ecc59d;
+    border: none;
+    padding: 11px 8px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #6a2c24;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #b87e53, 0 5px 7px rgba(0,0,0,0.14), inset 0 1px 2px white;
+    transition: 0.05s;
+    white-space: nowrap;
+  }
+
+  .btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #b87e53, 0 2px 4px rgba(0,0,0,0.14), inset 0 1px 2px white;
+  }
+
+  .btn-hint {
+    background: #f0d4a8;
+    color: #7a3f1c;
+  }
+
+  .btn-hint:disabled {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .counter-box {
+    background: #d8a57b;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #6a2c24;
+    box-shadow: inset 0 3px 6px rgba(80,40,10,0.38), inset 0 -1px 2px rgba(255,255,255,0.35);
+    white-space: nowrap;
+    min-width: 78px;
+    text-align: center;
+  }
+
+  /* ===== 教学模式（点「指引」后才出现）===== */
+  .teach-bar {
+    display: none;
+    width: 100%;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 251, 243, 0.94);
+    border-radius: 13px;
+    padding: 8px 12px;
+    box-shadow: 0 3px 9px rgba(110, 60, 15, 0.28), inset 0 1px 2px rgba(255,255,255,0.9);
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+
+  .device.teaching .teach-bar { display: flex; }
+
+  .teach-info { flex: 1; min-width: 0; }
+
+  .teach-goal {
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: #5a3413;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  .teach-goal .tnum { color: #c2491d; font-size: 1.12rem; }
+
+  .teach-sub {
+    font-size: 0.74rem;
+    color: #8a6a3e;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .teach-close {
+    flex-shrink: 0;
+    border: none;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: #e05a3a;
+    color: #fff;
+    font-size: 0.84rem;
+    font-weight: bold;
+    cursor: pointer;
+    white-space: nowrap;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 0 #b23a20, inset 0 1px 2px rgba(255, 255, 255, 0.45);
+    text-shadow: 0 1px 1px rgba(120, 30, 0, 0.3);
+  }
+
+  .teach-close:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #b23a20, inset 0 1px 2px rgba(255, 255, 255, 0.45);
+  }
+
+  .teach-controls {
+    display: none;
+    width: 100%;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+
+  .device.teaching .teach-controls { display: flex; }
+
+  .teach-btn {
+    flex: 1;
+    border: none;
+    padding: 9px 4px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: #5a3413;
+    background: #f3dcb6;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #b87e53, inset 0 1px 2px rgba(255,255,255,0.85);
+    white-space: nowrap;
+  }
+
+  .teach-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b87e53; }
+
+  .teach-btn.primary { background: #ff9d2e; color: #fff; text-shadow: 0 1px 1px rgba(120,50,0,0.3); }
+
+  .teach-speed {
+    display: flex;
+    background: #d8a57b;
+    padding: 3px;
+    border-radius: 9px;
+    box-shadow: inset 0 2px 4px rgba(80,40,10,0.35);
+    flex-shrink: 0;
+  }
+
+  .sp-btn {
+    border: none;
+    background: transparent;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 0.74rem;
+    font-weight: bold;
+    color: #774829;
+    cursor: pointer;
+  }
+
+  .sp-btn.active {
+    background: #ecc59d;
+    color: #6a2c24;
+    box-shadow: 0 1px 0 #b87e53, inset 0 1px 1px white;
+  }
+
+  /* 教学标记：目标块发光 / 下一步块虚线 / 已归位变色 / 方向箭头 */
+  .tile.teach-done { color: #2e7d32; }
+
+  .tile.teach-target {
+    background: linear-gradient(150deg, #ffe3ad, #ffc36b);
+    box-shadow:
+      0 0 0 2px #ff9d2e inset,
+      0 4px 0 #d98a2b,
+      0 5px 14px rgba(255, 140, 30, 0.85),
+      inset 0 2px 3px rgba(255, 255, 255, 0.9);
+    color: #a34a0c;
+    animation: teachPulse 1.1s ease-in-out infinite;
+  }
+
+  @keyframes teachPulse {
+    0%, 100% { box-shadow: 0 0 0 2px #ff9d2e inset, 0 4px 0 #d98a2b, 0 5px 10px rgba(255,140,30,0.55), inset 0 2px 3px rgba(255,255,255,0.9); }
+    50%      { box-shadow: 0 0 0 2px #ff9d2e inset, 0 4px 0 #d98a2b, 0 5px 20px rgba(255,150,40,1), inset 0 2px 3px rgba(255,255,255,0.9); }
+  }
+
+  .tile.teach-next { outline: 2px dashed #2b7bd4; outline-offset: -2px; color: #1c5da8; }
+
+  .hint-arrow {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #2b7bd4;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(25, 75, 150, 0.55);
+    pointer-events: none;
+    z-index: 5;
+    will-change: transform;
+  }
+
+  /* ===== 胜利庆祝层（通关后出现）===== */
+  #winOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(58, 38, 16, 0.58);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #winOverlay.show { display: flex; }
+
+  #winConfetti {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .win-card {
+    position: relative;
+    background: linear-gradient(160deg, #fff8ec, #ffedcf);
+    border-radius: 24px;
+    padding: 24px 34px 22px;
+    text-align: center;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.9);
+    animation: winPop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    max-width: 86vw;
+  }
+
+  @keyframes winPop {
+    0%   { transform: scale(0.5) translateY(30px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .win-trophy {
+    font-size: 3rem;
+    line-height: 1;
+    animation: trophyBounce 0.9s ease-in-out infinite alternate;
+  }
+
+  @keyframes trophyBounce {
+    0%   { transform: translateY(0) rotate(-4deg); }
+    100% { transform: translateY(-8px) rotate(4deg); }
+  }
+
+  .win-title {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #6a3a12;
+    margin: 6px 0 4px;
+    letter-spacing: 2px;
+  }
+
+  .win-stars {
+    font-size: 2.1rem;
+    letter-spacing: 7px;
+    margin: 2px 0 8px;
+    height: 2.4rem;
+    line-height: 2.4rem;
+  }
+
+  .win-stars .star {
+    display: inline-block;
+    color: #ffc531;
+    text-shadow: 0 2px 5px rgba(200, 140, 0, 0.4);
+    animation: starPop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+
+  .win-stars .star.off {
+    color: #dccdb6;
+    text-shadow: none;
+    animation: none;
+  }
+
+  @keyframes starPop {
+    0%   { transform: scale(0) rotate(-45deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .win-stats {
+    font-size: 0.98rem;
+    color: #7a5a2e;
+    font-weight: bold;
+    margin-bottom: 16px;
+  }
+
+  .win-stats b { color: #c2491d; font-size: 1.08rem; }
+
+  .win-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .win-btn {
+    border: none;
+    padding: 11px 20px;
+    border-radius: 12px;
+    font-size: 0.98rem;
+    font-weight: bold;
+    color: #6a3a12;
+    background: #f3dcb6;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #b87e53, inset 0 1px 2px rgba(255, 255, 255, 0.85);
+    white-space: nowrap;
+  }
+
+  .win-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #b87e53; }
+
+  .win-btn.primary {
+    background: #ff9d2e;
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(120, 50, 0, 0.3);
+  }
+</style>
+</head>
+<body>
+
+<div class="device" id="deviceContainer">
+  <div class="top-bar">
+    <div class="logo-pill">Sanrong</div>
+    <div class="title">数字华容道</div>
+  </div>
+
+  <div class="teach-bar" id="teachBar">
+    <div class="teach-info">
+      <div class="teach-goal" id="teachGoal"></div>
+      <div class="teach-sub" id="teachSub"></div>
+    </div>
+    <button class="teach-close" id="teachClose" title="退出指引，恢复自己玩">✕ 退出指引</button>
+  </div>
+
+  <div class="board-tray" id="boardTray">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="teach-controls" id="teachControls">
+    <button class="teach-btn primary" id="teachStep">下一步</button>
+    <button class="teach-btn" id="teachAutoBtn">自动走完本段</button>
+    <div class="teach-speed" id="teachSpeed">
+      <button class="sp-btn active" data-sp="1200">慢</button>
+      <button class="sp-btn" data-sp="600">中</button>
+      <button class="sp-btn" data-sp="320">快</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="difficulty-group" id="diffGroup">
+      <button class="diff-btn" data-level="10">初级</button>
+      <button class="diff-btn" data-level="20">中级</button>
+      <button class="diff-btn" data-level="30">高级</button>
+    </div>
+
+    <div class="bottom-row">
+      <button class="btn" id="shuffleBtn">重新打乱</button>
+      <button class="btn btn-hint" id="hintBtn">指引</button>
+      <div class="counter-box">步数: <span id="moveCount">0</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 胜利庆祝层：通关后出现，含撒花、星级、成绩 -->
+<div id="winOverlay">
+  <canvas id="winConfetti"></canvas>
+  <div class="win-card">
+    <div class="win-trophy">🏆</div>
+    <div class="win-title">恭喜过关！</div>
+    <div class="win-stars" id="winStars"></div>
+    <div class="win-stats" id="winStats"></div>
+    <div class="win-actions">
+      <button class="win-btn primary" id="winAgain">再来一局</button>
+      <button class="win-btn" id="winClose">继续看看</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const synth = window.speechSynthesis;
+  let voices = [];
+  function loadVoices() { voices = synth.getVoices(); }
+  if (synth) {
+    synth.onvoiceschanged = loadVoices;
+    loadVoices();
+  }
+
+  function speak(text, rate = 1.08) {
+    if (!synth) return;
+    try {
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = rate;
+      u.pitch = 1.15;
+      if (voices.length) {
+        const zh = voices.find(v => v.lang.includes('zh') || v.lang.includes('cmn'));
+        if (zh) u.voice = zh;
+      }
+      setTimeout(() => synth.speak(u), 40);
+    } catch (e) {}
+  }
+
+  function speakGreat() {
+    speak('太牛逼了！', 1.15);
+  }
+
+  let audioCtx = null;
+  function playMoveSound() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      const now = audioCtx.currentTime;
+      osc.frequency.setValueAtTime(780, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    } catch (e) {}
+  }
+
+  // 胜利音效：上行琶音（哆咪嗦哆），无需任何音频文件
+  function playWinSound() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const t = audioCtx.currentTime + i * 0.13;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.3, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.01, t + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.5);
+      });
+    } catch (e) {}
+  }
+
+  let ROWS = 3, COLS = 3, TOTAL = 9;
+  const EMPTY = 0;
+  let currentLevel = 10;
+  let board = [];
+  let moveCount = 0;
+  let gameFinished = false;
+  let tileElements = [];
+  let calculatedTileSize = 60;
+  let calculatedGap = 6;
+  let pointerStartX = 0, pointerStartY = 0;
+  let activeTileIndex = -1;
+  let isAutoPlaying = false;
+  let lastCorrectCount = 0;
+  let gameStartTime = 0;   // 本局开始时间（打乱完成时刻）
+  let parMoves = null;     // 求解器给出的参考步数，用于星级评价
+
+  // ===== 教学模式状态（点「指引」后才激活，平时不生效）=====
+  let teachMode = false;
+  let teachSeg = [], teachPos = 0, teachTarget = null, teachLC = 0;
+  let teachAutoTimer = null;
+  let teachSpeed = 1200;
+  let arrowEl = null;
+
+  const boardEl = document.getElementById('board');
+  const moveCountEl = document.getElementById('moveCount');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const diffGroup = document.getElementById('diffGroup');
+  const deviceContainer = document.getElementById('deviceContainer');
+  const teachGoalEl = document.getElementById('teachGoal');
+  const teachSubEl = document.getElementById('teachSub');
+
+  function getSolvedState() {
+    const arr = Array.from({ length: TOTAL - 1 }, (_, i) => i + 1);
+    arr.push(EMPTY);
+    return arr;
+  }
+
+  function getCorrectPrefix(b) {
+    b = b || board;
+    let count = 0;
+    for (let i = 0; i < TOTAL - 1; i++) {
+      if (b[i] === i + 1) count++;
+      else break;
+    }
+    return count;
+  }
+
+  function calculateDimensions() {
+    const containerWidth = deviceContainer.clientWidth;
+    const availableWidth = containerWidth - 40;
+    // 教学模式多出信息条 + 控制行，多预留空间给棋盘
+    const reserved = teachMode ? 252 : 165;
+    const availableHeight = Math.max(120, (window.innerHeight || document.documentElement.clientHeight) - reserved);
+    const gap = 5;
+    const rawByWidth = (availableWidth - gap * (COLS - 1)) / COLS;
+    const rawByHeight = (availableHeight - gap * (ROWS - 1)) / ROWS;
+    calculatedTileSize = Math.min(Math.floor(rawByWidth), Math.floor(rawByHeight), 72);
+    calculatedTileSize = Math.max(calculatedTileSize, 28);
+    calculatedGap = gap;
+    boardEl.style.width = (calculatedTileSize * COLS + calculatedGap * (COLS - 1)) + 'px';
+    boardEl.style.height = (calculatedTileSize * ROWS + calculatedGap * (ROWS - 1)) + 'px';
+  }
+
+  function updateTilePositions() {
+    for (let i = 0; i < TOTAL; i++) {
+      const tile = tileElements[i];
+      const val = board[i];
+      if (val === EMPTY) {
+        tile.classList.add('empty');
+        tile.textContent = '';
+      } else {
+        tile.classList.remove('empty');
+        tile.textContent = val;
+      }
+      const row = Math.floor(i / COLS);
+      const col = i % COLS;
+      const tx = col * (calculatedTileSize + calculatedGap);
+      const ty = row * (calculatedTileSize + calculatedGap);
+      tile.style.width = calculatedTileSize + 'px';
+      tile.style.height = calculatedTileSize + 'px';
+      tile.style.fontSize = calculatedTileSize > 52 ? '1.55rem' :
+                           calculatedTileSize > 40 ? '1.25rem' :
+                           calculatedTileSize > 32 ? '1.05rem' : '0.9rem';
+      tile.style.setProperty('--tx', tx + 'px');
+      tile.style.setProperty('--ty', ty + 'px');
+      tile.style.transform = `translate(${tx}px, ${ty}px)`;
+    }
+  }
+
+  function initBoardDOM() {
+    boardEl.innerHTML = '';
+    tileElements = [];
+    for (let i = 0; i < TOTAL; i++) {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.addEventListener('pointerdown', e => handlePointerDown(e, i));
+      tile.addEventListener('pointerup', e => handlePointerUp(e, i));
+      tile.addEventListener('pointercancel', () => { activeTileIndex = -1; });
+      boardEl.appendChild(tile);
+      tileElements.push(tile);
+    }
+    // 方向箭头徽标（教学模式用，平时隐藏）
+    arrowEl = document.createElement('div');
+    arrowEl.className = 'hint-arrow';
+    arrowEl.style.display = 'none';
+    boardEl.appendChild(arrowEl);
+    calculateDimensions();
+    updateTilePositions();
+  }
+
+  function setDifficulty(level) {
+    if (isAutoPlaying) return;
+    currentLevel = level;
+    if (level === 10) { ROWS = 3; COLS = 3; }
+    else if (level === 20) { ROWS = 4; COLS = 5; }
+    else { ROWS = 5; COLS = 6; }
+    TOTAL = ROWS * COLS;
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.classList.toggle('active', parseInt(btn.dataset.level) === level);
+    });
+    teachingStop();
+    initBoardDOM();
+    startNewGame();
+  }
+
+  function startNewGame() {
+    if (isAutoPlaying) return;
+    teachingStop();
+    board = getSolvedState();
+    moveCount = 0;
+    gameFinished = false;
+    lastCorrectCount = 0;
+    moveCountEl.textContent = '0';
+    updateTilePositions();
+    shuffleBoard();
+  }
+
+  function shuffleBoard() {
+    board = getSolvedState();
+    let emptyRow = ROWS - 1, emptyCol = COLS - 1;
+    const steps = TOTAL * 28 + Math.floor(Math.random() * 180);
+    let lastDir = -1;
+    for (let s = 0; s < steps; s++) {
+      const dirs = [];
+      if (emptyRow > 0) dirs.push(0);
+      if (emptyCol < COLS - 1) dirs.push(1);
+      if (emptyRow < ROWS - 1) dirs.push(2);
+      if (emptyCol > 0) dirs.push(3);
+      let available = dirs;
+      if (lastDir !== -1) {
+        const opposite = (lastDir + 2) % 4;
+        available = available.filter(d => d !== opposite);
+      }
+      if (!available.length) available = dirs;
+      const dir = available[Math.floor(Math.random() * available.length)];
+      let nr = emptyRow, nc = emptyCol;
+      if (dir === 0) nr--;
+      else if (dir === 1) nc++;
+      else if (dir === 2) nr++;
+      else nc--;
+      const newIdx = nr * COLS + nc;
+      const emptyIdx = emptyRow * COLS + emptyCol;
+      board[emptyIdx] = board[newIdx];
+      board[newIdx] = EMPTY;
+      emptyRow = nr; emptyCol = nc;
+      lastDir = dir;
+    }
+    if (board.every((v, i) => v === getSolvedState()[i])) {
+      shuffleBoard();
+      return;
+    }
+    moveCount = 0;
+    lastCorrectCount = getCorrectPrefix();
+    moveCountEl.textContent = '0';
+    gameFinished = false;
+    updateTilePositions();
+    // 记录开局时间 + 求解器参考步数（用于胜利星级评价）
+    gameStartTime = Date.now();
+    const sol = solverSolveBoard(board);
+    parMoves = sol ? sol.length : null;
+  }
+
+  function handlePointerDown(e, index) {
+    if (gameFinished || isAutoPlaying) return;
+    e.preventDefault();
+    pointerStartX = e.clientX;
+    pointerStartY = e.clientY;
+    activeTileIndex = index;
+  }
+
+  function handlePointerUp(e, index) {
+    if (gameFinished || isAutoPlaying || activeTileIndex !== index) return;
+    activeTileIndex = -1;
+    const dx = e.clientX - pointerStartX;
+    const dy = e.clientY - pointerStartY;
+    const absX = Math.abs(dx), absY = Math.abs(dy);
+    let direction = null;
+    if (absX > 12 || absY > 12) {
+      direction = absX > absY ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    }
+    doMove(index, direction);
+  }
+
+  function doMove(index, direction) {
+    const val = board[index];
+    if (val === EMPTY) return false;
+
+    const emptyIdx = board.indexOf(EMPTY);
+    const eRow = Math.floor(emptyIdx / COLS);
+    const eCol = emptyIdx % COLS;
+    const tRow = Math.floor(index / COLS);
+    const tCol = index % COLS;
+
+    let canMove = false;
+    if (direction) {
+      if (direction === 'up'   && tRow > 0 && tRow - 1 === eRow && tCol === eCol) canMove = true;
+      if (direction === 'down' && tRow < ROWS - 1 && tRow + 1 === eRow && tCol === eCol) canMove = true;
+      if (direction === 'left' && tCol > 0 && tCol - 1 === eCol && tRow === eRow) canMove = true;
+      if (direction === 'right'&& tCol < COLS - 1 && tCol + 1 === eCol && tRow === eRow) canMove = true;
+    } else {
+      if ((Math.abs(tRow - eRow) === 1 && tCol === eCol) || (Math.abs(tCol - eCol) === 1 && tRow === eRow)) {
+        canMove = true;
+      }
+    }
+    if (!canMove) return false;
+
+    playMoveSound();
+
+    board[emptyIdx] = val;
+    board[index] = EMPTY;
+    moveCount++;
+    moveCountEl.textContent = moveCount;
+    updateTilePositions();
+
+    const correctNow = getCorrectPrefix();
+    if (correctNow > lastCorrectCount) {
+      speakGreat();
+      lastCorrectCount = correctNow;
+      if (correctNow === TOTAL - 1 && board[TOTAL - 1] === EMPTY) {
+        gameFinished = true;
+        setTimeout(() => {
+          speakGreat();
+          setTimeout(() => speak('完成！太牛逼了！'), 700);
+        }, 900);
+        setTimeout(showVictory, 650);   // 稍等最后一步动画落下，再弹庆祝画面
+      }
+    } else {
+      lastCorrectCount = correctNow;
+    }
+
+    if (teachMode) teachingOnMoveMade(index);
+
+    return true;
+  }
+
+  /*SOLVER-START*/
+  // ===== 指引求解器：确定性「逐块归位」算法 =====
+  // 原理：按 1、2、3……的顺序把方块逐个归位。已归位的格子全部锁定、绝不再碰，
+  // 所以每次点「指引」只会前进，不会破坏已摆好的部分。
+  // 每一步只用小规模搜索（状态数 ≤ 格子数²），毫秒级出结果，任何关卡都不会卡死界面。
+  // （旧版用全局广度优先搜索，第二关起搜索空间爆炸，会把界面堵死几十秒，已废弃。）
+
+  // 交换：空格与 cell 处的方块互换，并记录这步棋
+  function solverSwapCell(b, moves, cell) {
+    const ep = b.indexOf(EMPTY);
+    b[ep] = b[cell];
+    b[cell] = EMPTY;
+    moves.push(cell);
+  }
+
+  // 把空格移动到 target：只与未锁定格子交换
+  function solverMoveEmptyTo(b, moves, locked, target) {
+    const start = b.indexOf(EMPTY);
+    if (start === target) return true;
+    const prev = new Array(TOTAL).fill(-1);
+    prev[start] = start;
+    const q = [start];
+    for (let qi = 0; qi < q.length; qi++) {
+      const cur = q[qi];
+      const r = (cur / COLS) | 0, c = cur % COLS;
+      for (const [nr, nc] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
+        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+        const n = nr * COLS + nc;
+        if (locked[n] || prev[n] !== -1) continue;
+        prev[n] = cur;
+        q.push(n);
+      }
+    }
+    if (prev[target] === -1) return false;
+    const path = [];
+    for (let cur = target; cur !== start; cur = prev[cur]) path.push(cur);
+    path.reverse();
+    for (const cell of path) solverSwapCell(b, moves, cell);
+    return true;
+  }
+
+  // 把方块 tVal 移到 target：搜索状态 = (方块位置, 空格位置)，锁定格不可交换
+  function solverBringTileTo(b, moves, locked, tVal, target) {
+    const startTp = b.indexOf(tVal);
+    if (startTp === target) { locked[target] = true; return true; }
+    const startEp = b.indexOf(EMPTY);
+    const key = (tp, ep) => tp * TOTAL + ep;
+    const startKey = key(startTp, startEp);
+    const parent = new Map();
+    parent.set(startKey, null);
+    const q = [[startTp, startEp]];
+    let goalKey = -1;
+    for (let qi = 0; qi < q.length && goalKey === -1; qi++) {
+      const tp = q[qi][0], ep = q[qi][1];
+      const r = (ep / COLS) | 0, c = ep % COLS;
+      for (const [nr, nc] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
+        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+        const x = nr * COLS + nc;
+        if (locked[x]) continue;
+        const ntp = x === tp ? ep : tp;
+        const k2 = key(ntp, x);
+        if (parent.has(k2)) continue;
+        parent.set(k2, { ptp: tp, pep: ep, swap: x });
+        q.push([ntp, x]);
+        if (ntp === target) { goalKey = k2; break; }
+      }
+    }
+    if (goalKey === -1) return false;
+    const swaps = [];
+    let k2 = goalKey;
+    while (k2 !== startKey) {
+      const p = parent.get(k2);
+      swaps.push(p.swap);
+      k2 = key(p.ptp, p.pep);
+    }
+    swaps.reverse();
+    for (const cell of swaps) solverSwapCell(b, moves, cell);
+    locked[target] = true;
+    return true;
+  }
+
+  // 成对归位（行末两格 / 列底两格专用）：
+  // 这两格各自可能只剩一个未锁邻格，单独填充会形成「口袋死锁」（空格进得去出不来），
+  // 因此必须两格一起安排。做法：在全部未锁格子上，对状态
+  // (u 的位置, v 的位置, 空格位置) 做广度优先搜索（状态数 ≤ 3 万，毫秒级）。
+  // 未锁区域始终含有整行空档且散块 ≥ 3 个，目标态覆盖所有奇偶类，
+  // 因此任何出发状态都必然有解（这是有正确性保证的，不是碰运气）。
+  function solverPairPlace(b, moves, locked, targetA, targetB) {
+    const u = targetA + 1, v = targetB + 1;
+    if (b[targetA] === u && b[targetB] === v) {
+      locked[targetA] = true;
+      locked[targetB] = true;
+      return true;
+    }
+    const region = [];
+    for (let i = 0; i < TOTAL; i++) if (!locked[i]) region.push(i);
+    const posIn = new Array(TOTAL).fill(-1);
+    for (let i = 0; i < region.length; i++) posIn[region[i]] = i;
+    const adj = region.map(cell => {
+      const r = (cell / COLS) | 0, c = cell % COLS;
+      const list = [];
+      for (const [nr, nc] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
+        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+        const n = nr * COLS + nc;
+        if (posIn[n] !== -1) list.push(n);
+      }
+      return list;
+    });
+    const up0 = b.indexOf(u), vp0 = b.indexOf(v), ep0 = b.indexOf(EMPTY);
+    if (up0 < 0 || vp0 < 0 || posIn[up0] === -1 || posIn[vp0] === -1) return false;
+    const key = (a, b2, c2) => (a * TOTAL + b2) * TOTAL + c2;
+    const startKey = key(up0, vp0, ep0);
+    const parent = new Map([[startKey, null]]);
+    const q = [[up0, vp0, ep0]];
+    let goalKey = -1;
+    for (let qi = 0; qi < q.length && goalKey === -1; qi++) {
+      const cur = q[qi];
+      const neighbors = adj[posIn[cur[2]]];
+      for (const x of neighbors) {
+        const nup = x === cur[0] ? cur[2] : cur[0];
+        const nvp = x === cur[1] ? cur[2] : cur[1];
+        const k2 = key(nup, nvp, x);
+        if (parent.has(k2)) continue;
+        parent.set(k2, { p0: cur[0], p1: cur[1], pep: cur[2], swap: x });
+        q.push([nup, nvp, x]);
+        if (nup === targetA && nvp === targetB) { goalKey = k2; break; }
+      }
+    }
+    if (goalKey === -1) return false;
+    const swaps = [];
+    let k2 = goalKey;
+    while (k2 !== startKey) {
+      const p = parent.get(k2);
+      swaps.push(p.swap);
+      k2 = key(p.p0, p.p1, p.pep);
+    }
+    swaps.reverse();
+    for (const cell of swaps) solverSwapCell(b, moves, cell);
+    locked[targetA] = true;
+    locked[targetB] = true;
+    return true;
+  }
+
+  // 求整盘完整解法（返回每步「与空格交换的方块位置」序列），失败返回 null
+  function solverSolveBoard(srcBoard) {
+    const b = srcBoard.slice();
+    const moves = [];
+    const locked = new Array(TOTAL).fill(false);
+
+    // 行阶段：第 0 ~ ROWS-3 行，每行先逐格归位，行末两格成对归位
+    for (let r = 0; r <= ROWS - 3; r++) {
+      for (let c = 0; c <= COLS - 3; c++) {
+        if (!solverBringTileTo(b, moves, locked, r * COLS + c + 1, r * COLS + c)) return null;
+      }
+      if (!solverPairPlace(b, moves, locked, r * COLS + COLS - 2, r * COLS + COLS - 1)) return null;
+    }
+
+    // 列阶段：最后两行按列竖着归位，每列两格成对归位
+    for (let c = 0; c <= COLS - 3; c++) {
+      if (!solverPairPlace(b, moves, locked, (ROWS - 2) * COLS + c, (ROWS - 1) * COLS + c)) return null;
+    }
+
+    // 收尾：最后 2×2 四格小搜索转正
+    const A = (ROWS - 2) * COLS + COLS - 2, B = (ROWS - 2) * COLS + COLS - 1,
+          C = (ROWS - 1) * COLS + COLS - 1, D = (ROWS - 1) * COLS + COLS - 2;
+    const cells = [A, B, C, D];              // 子棋盘顺序：左上、右上、右下、左下
+    const subPos = [[0, 0], [0, 1], [1, 1], [1, 0]];
+    const cur4 = cells.map(i => b[i]);
+    if (cur4[0] !== A + 1 || cur4[1] !== B + 1 || cur4[3] !== D + 1) {
+      const rootKey = cur4.join(',');
+      const parent4 = new Map([[rootKey, null]]);
+      const q4 = [cur4];
+      let goalKey4 = null;
+      for (let qi = 0; qi < q4.length && goalKey4 === null; qi++) {
+        const s = q4[qi];
+        const e4 = s.indexOf(EMPTY);
+        for (let k = 0; k < 4; k++) {
+          if (k === e4) continue;
+          if (Math.abs(subPos[k][0] - subPos[e4][0]) + Math.abs(subPos[k][1] - subPos[e4][1]) !== 1) continue;
+          const s2 = s.slice();
+          s2[e4] = s2[k];
+          s2[k] = EMPTY;
+          const k4 = s2.join(',');
+          if (parent4.has(k4)) continue;
+          parent4.set(k4, { prevKey: s.join(','), swapK: k });
+          q4.push(s2);
+          if (s2[0] === A + 1 && s2[1] === B + 1 && s2[3] === D + 1) { goalKey4 = k4; break; }
+        }
+      }
+      if (goalKey4 === null) return null;
+      const swaps4 = [];
+      let k4 = goalKey4;
+      while (k4 !== rootKey) {
+        const p = parent4.get(k4);
+        swaps4.push(p.swapK);
+        k4 = p.prevKey;
+      }
+      swaps4.reverse();
+      for (const k of swaps4) solverSwapCell(b, moves, cells[k]);
+    }
+
+    // 终检：必须完全复原才算成功，否则按失败处理
+    const solved = getSolvedState();
+    for (let i = 0; i < TOTAL; i++) if (b[i] !== solved[i]) return null;
+    return moves;
+  }
+
+  // 指引入口：求解整盘，截取到「正确前缀首次 +1」的那一步（与原版语义一致）
+  function findPathToIncreasePrefix() {
+    const targetPrefix = lastCorrectCount + 1;
+    if (targetPrefix >= TOTAL) return null;
+    if (getCorrectPrefix() >= targetPrefix) return null;
+    const full = solverSolveBoard(board);
+    if (!full || full.length === 0) return null;
+    const b = board.slice();
+    for (let k = 0; k < full.length; k++) {
+      const ep = b.indexOf(EMPTY);
+      b[ep] = b[full[k]];
+      b[full[k]] = EMPTY;
+      if (getCorrectPrefix(b) >= targetPrefix) return full.slice(0, k + 1);
+    }
+    return full;
+  }
+  /*SOLVER-END*/
+
+  // ===== 教学模式：点「指引」激活，跟随箭头逐块归位 =====
+  // 平时界面与操作完全保持原样；激活后显示目标文字、目标块发光、下一步箭头。
+  // 「指引」按钮在教学模式下变成「走一步」；✕ 或通关后自动退出，恢复原样。
+
+  function teachingClearMarks() {
+    for (const tile of tileElements) tile.classList.remove('teach-done', 'teach-target', 'teach-next');
+    if (arrowEl) arrowEl.style.display = 'none';
+  }
+
+  function teachingRefreshMarks() {
+    teachingClearMarks();
+    if (!teachMode || !teachSeg.length || teachPos >= teachSeg.length) return;
+
+    // 已归位（锁定）的块：绿色字
+    for (let i = 0; i < TOTAL - 1; i++) {
+      if (board[i] === i + 1 && i < teachLC) tileElements[i].classList.add('teach-done');
+    }
+    // 本段目标块：橙色发光
+    const tIdx = board.indexOf(teachTarget);
+    if (tIdx >= 0 && tIdx !== teachTarget - 1) tileElements[tIdx].classList.add('teach-target');
+    // 下一步要滑的块：蓝色虚线 + 方向箭头
+    const from = teachSeg[teachPos];
+    tileElements[from].classList.add('teach-next');
+    const eIdx = board.indexOf(EMPTY);
+    const tRow = (from / COLS) | 0, tCol = from % COLS;
+    const eRow = (eIdx / COLS) | 0, eCol = eIdx % COLS;
+    let dir, glyph;
+    if (eRow < tRow)      { dir = 'up';    glyph = '↑'; }
+    else if (eRow > tRow) { dir = 'down';  glyph = '↓'; }
+    else if (eCol < tCol) { dir = 'left';  glyph = '←'; }
+    else                  { dir = 'right'; glyph = '→'; }
+    arrowEl.textContent = glyph;
+    const size = calculatedTileSize, gap = calculatedGap;
+    const tx = tCol * (size + gap), ty = tRow * (size + gap);
+    let ax = tx + size / 2, ay = ty + size / 2;
+    if (dir === 'up')    ay = ty - 13;
+    if (dir === 'down')  ay = ty + size + 13;
+    if (dir === 'left')  ax = tx - 13;
+    if (dir === 'right') ax = tx + size + 13;
+    arrowEl.style.width = '26px';
+    arrowEl.style.height = '26px';
+    arrowEl.style.transform = `translate(${ax - 13}px, ${ay - 13}px)`;
+    arrowEl.style.display = 'flex';
+    // 信息条文字
+    const shown = Math.max(getCorrectPrefix(), teachLC);
+    teachGoalEl.innerHTML = `已归位 ${shown} 个 · 目标：归位 <span class="tnum">${teachTarget}</span>`;
+    teachSubEl.textContent = `本段还剩 ${teachSeg.length - teachPos} 步 · 跟着箭头点，卡住就按「走一步」`;
+  }
+
+  // 重新规划当前段：从现在的盘面算到「前缀 +1」的路径
+  function teachingCompute() {
+    teachLC = getCorrectPrefix();
+    if (teachLC >= TOTAL - 1) { teachSeg = []; teachTarget = null; return false; }
+    const path = findPathToIncreasePrefix();
+    if (!path || !path.length) { teachSeg = []; teachTarget = null; return false; }
+    teachSeg = path;
+    teachPos = 0;
+    teachTarget = teachLC + 1;
+    return true;
+  }
+
+  function teachingStart() {
+    if (gameFinished || isAutoPlaying) return false;
+    if (!teachingCompute()) {
+      speak('暂时找不到好路径，请手动试一下');
+      return false;
+    }
+    teachMode = true;
+    hintBtn.textContent = '走一步';
+    deviceContainer.classList.add('teaching');
+    calculateDimensions();
+    updateTilePositions();
+    teachingRefreshMarks();
+    speak(`指引开始，目标是归位${teachTarget}，跟着箭头走`);
+    return true;
+  }
+
+  function teachingStop() {
+    if (!teachMode) return;
+    teachMode = false;
+    if (teachAutoTimer) { clearInterval(teachAutoTimer); teachAutoTimer = null; }
+    isAutoPlaying = false;
+    hintBtn.disabled = false;
+    hintBtn.textContent = '指引';
+    deviceContainer.classList.remove('teaching');
+    teachingClearMarks();
+    calculateDimensions();
+    updateTilePositions();
+  }
+
+  // 每步棋落下后的教学钩子（doMove 成功后调用）
+  function teachingOnMoveMade(index) {
+    if (!teachMode) return;
+    if (teachSeg.length && teachPos < teachSeg.length && index === teachSeg[teachPos]) {
+      teachPos++;                                   // 正好按计划走
+    } else {
+      if (!teachingCompute()) { teachingStop(); return; }   // 自己走了别的路 → 重新规划
+    }
+    if (teachPos >= teachSeg.length) {              // 本段完成
+      if (teachAutoTimer) { clearInterval(teachAutoTimer); teachAutoTimer = null; isAutoPlaying = false; hintBtn.disabled = false; }
+      if (gameFinished || getCorrectPrefix() >= TOTAL - 1) { teachingStop(); return; }
+      if (!teachingCompute()) { teachingStop(); return; }
+    }
+    teachingRefreshMarks();
+  }
+
+  function teachingStepOnce() {
+    if (teachAutoTimer) { clearInterval(teachAutoTimer); teachAutoTimer = null; isAutoPlaying = false; hintBtn.disabled = false; }
+    if (!teachMode) return;
+    if (teachPos >= teachSeg.length && !teachingCompute()) { teachingStop(); return; }
+    if (teachPos >= teachSeg.length) return;
+    doMove(teachSeg[teachPos], null);   // 推进由 teachingOnMoveMade 统一处理
+  }
+
+  function teachingAutoRun() {
+    if (!teachMode || teachAutoTimer) return;
+    if (teachPos >= teachSeg.length && !teachingCompute()) return;
+    isAutoPlaying = true;
+    hintBtn.disabled = true;
+    teachAutoTimer = setInterval(() => {
+      if (!teachMode || gameFinished || teachPos >= teachSeg.length) {
+        clearInterval(teachAutoTimer);
+        teachAutoTimer = null;
+        isAutoPlaying = false;
+        hintBtn.disabled = false;
+        return;
+      }
+      doMove(teachSeg[teachPos], null);  // 推进由 teachingOnMoveMade 统一处理
+    }, teachSpeed);
+  }
+
+  function autoPlayPath(path) {
+    if (!path || path.length === 0) {
+      isAutoPlaying = false;
+      hintBtn.disabled = false;
+      return;
+    }
+    isAutoPlaying = true;
+    hintBtn.disabled = true;
+    let i = 0;
+    function step() {
+      if (i >= path.length || gameFinished) {
+        isAutoPlaying = false;
+        hintBtn.disabled = false;
+        return;
+      }
+      doMove(path[i], null);
+      i++;
+      setTimeout(step, 320);
+    }
+    step();
+  }
+
+  function giveHint() {
+    if (gameFinished || isAutoPlaying) return;
+    if (!teachMode) {
+      teachingStart();          // 第一次按：进入教学模式，显示目标与箭头
+    } else {
+      teachingStepOnce();       // 教学中再按：走一步
+    }
+  }
+
+  // ===== 胜利庆祝：撒花 + 星级 + 音效（通关后出现，平时完全不出现）=====
+
+  const winOverlayEl = document.getElementById('winOverlay');
+  const winStarsEl = document.getElementById('winStars');
+  const winStatsEl = document.getElementById('winStats');
+  let winShown = false;
+  let confettiRAF = null;
+
+  // 星级：与求解器参考步数比较，越接近参考解星越多
+  function calcStars() {
+    if (!parMoves) return 3;
+    const ratio = moveCount / parMoves;
+    if (ratio <= 1.45) return 3;
+    if (ratio <= 2.1) return 2;
+    return 1;
+  }
+
+  function formatTime(ms) {
+    const s = Math.max(1, Math.round(ms / 1000));
+    const m = Math.floor(s / 60);
+    return m > 0 ? m + '分' + String(s % 60).padStart(2, '0') + '秒' : s + '秒';
+  }
+
+  function showVictory() {
+    if (!gameFinished || winShown) return;
+    winShown = true;
+    const stars = calcStars();
+    let html = '';
+    for (let i = 0; i < 3; i++) {
+      html += '<span class="star' + (i < stars ? '' : ' off') +
+              '" style="animation-delay:' + (0.15 + i * 0.22) + 's">★</span>';
+    }
+    winStarsEl.innerHTML = html;
+    winStatsEl.innerHTML = '用时 <b>' + formatTime(Date.now() - gameStartTime) +
+                           '</b> · 步数 <b>' + moveCount + '</b> 步';
+    winOverlayEl.classList.add('show');
+    startConfetti();
+    playWinSound();
+  }
+
+  function hideVictory() {
+    winShown = false;
+    winOverlayEl.classList.remove('show');
+    stopConfetti();
+  }
+
+  function startConfetti() {
+    const canvas = document.getElementById('winConfetti');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ['#ff5a4e', '#ffb02e', '#ffd93d', '#6bcb77', '#4d96ff', '#c084fc', '#ff8fab'];
+    const pieces = [];
+    for (let i = 0; i < 130; i++) {
+      pieces.push({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.6,
+        w: 6 + Math.random() * 7,
+        h: 9 + Math.random() * 8,
+        vy: 1.6 + Math.random() * 2.6,
+        vx: (Math.random() - 0.5) * 1.6,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.2,
+        color: colors[(Math.random() * colors.length) | 0]
+      });
+    }
+    function frame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      for (const p of pieces) {
+        p.y += p.vy;
+        p.x += p.vx + Math.sin(p.y * 0.02) * 0.6;
+        p.rot += p.vr;
+        if (p.y < canvas.height + 30) alive = true;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (alive && winShown) {
+        confettiRAF = requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confettiRAF = null;
+      }
+    }
+    frame();
+  }
+
+  function stopConfetti() {
+    if (confettiRAF) { cancelAnimationFrame(confettiRAF); confettiRAF = null; }
+  }
+
+  window.addEventListener('resize', () => {
+    calculateDimensions();
+    updateTilePositions();
+    if (teachMode) teachingRefreshMarks();
+  });
+
+  document.addEventListener('touchmove', function (e) {
+    if (e.target.closest('.tile') || e.target.closest('.device')) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  function init() {
+    shuffleBtn.addEventListener('click', startNewGame);
+    hintBtn.addEventListener('click', giveHint);
+    document.getElementById('teachStep').addEventListener('click', teachingStepOnce);
+    document.getElementById('teachAutoBtn').addEventListener('click', teachingAutoRun);
+    document.getElementById('teachClose').addEventListener('click', teachingStop);
+    document.getElementById('teachSpeed').addEventListener('click', e => {
+      const btn = e.target.closest('.sp-btn');
+      if (!btn) return;
+      teachSpeed = parseInt(btn.dataset.sp, 10);
+      document.querySelectorAll('.sp-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+    document.getElementById('winAgain').addEventListener('click', () => {
+      hideVictory();
+      startNewGame();
+    });
+    document.getElementById('winClose').addEventListener('click', hideVictory);
+    diffGroup.addEventListener('click', e => {
+      const btn = e.target.closest('.diff-btn');
+      if (!btn) return;
+      const level = parseInt(btn.dataset.level, 10);
+      if (level === currentLevel) return;
+      setDifficulty(level);
+    });
+    setDifficulty(10);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
